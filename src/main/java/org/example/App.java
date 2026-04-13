@@ -1,19 +1,38 @@
 package org.example;
 
 import java.util.*;
+
+/**
+ * Основной класс приложения для вычисления математических выражений.
+ * Реализует парсер методом рекурсивного спуска.
+ * * @author Максим
+ * @version 1.0
+ */
 public class App {
 
+    /**
+     * Исключение, выбрасываемое при ошибках лексического анализа,
+     * парсинга или вычислений (например, деление на ноль).
+     */
     public static class CalcException extends RuntimeException {
         public CalcException(String message) {
             super(message);
         }
     }
 
+    /**
+     * Класс Лексер для проведения лексического анализа.
+     * Преобразует входную строку в последовательность токенов.
+     */
     public static class Lexer {
+        /** Типы допустимых токенов в выражении. */
         public enum TokenType {
             NUMBER, NAME, PLUS, MINUS, STAR, SLASH, CARET, LPAREN, RPAREN, EOF
         }
 
+        /**
+         * Представляет отдельную логическую единицу (токен).
+         */
         public static class Token {
             public final TokenType type;
             public final String value;
@@ -32,11 +51,20 @@ public class App {
         private final String input;
         private int pos;
 
+        /**
+         * Создает новый экземпляр лексера.
+         * @param input строка для анализа
+         */
         public Lexer(String input) {
             this.input = input;
             this.pos = 0;
         }
 
+        /**
+         * Разбивает входную строку на список токенов.
+         * @return список распознанных токенов
+         * @throws CalcException если встречен неизвестный символ
+         */
         public List<Token> tokenize() {
             List<Token> tokens = new ArrayList<>();
             while (pos < input.length()) {
@@ -81,9 +109,21 @@ public class App {
         }
     }
 
+    /**
+     * Класс Парсер для синтаксического анализа списка токенов.
+     * Строит абстрактное дерево выражений.
+     */
     public static class Parser {
+        /**
+         * Узел дерева вычислений.
+         */
         @FunctionalInterface
         public interface Node {
+            /**
+             * Вычисляет значение узла.
+             * @param ctx контекст переменных
+             * @return результат вычисления
+             */
             double evaluate(Evaluator.Context ctx);
         }
 
@@ -95,6 +135,11 @@ public class App {
             this.pos = 0;
         }
 
+        /**
+         * Запускает разбор выражения.
+         * @return корень дерева вычислений
+         * @throws CalcException при синтаксической ошибке
+         */
         public Node parse() {
             Node result = parseExpr();
             if (current().type != Lexer.TokenType.EOF) {
@@ -185,16 +230,26 @@ public class App {
         }
     }
 
+    /**
+     * Класс Вычислитель. Связывает парсинг и выполнение в единый процесс.
+     */
     public static class Evaluator {
+        /**
+         * Хранилище переменных и функций для вычисления.
+         */
         public static class Context {
             private final Map<String, Double> variables = new HashMap<>();
 
+            /** Устанавливает значение переменной. */
             public void setVariable(String name, double value) { variables.put(name, value); }
+
+            /** Получает значение переменной. @throws CalcException если переменная не найдена. */
             public double getVariable(String name) {
                 if (!variables.containsKey(name)) throw new CalcException("Переменная '" + name + "' не определена");
                 return variables.get(name);
             }
 
+            /** Вызывает встроенную математическую функцию. */
             public double callFunction(String name, double arg) {
                 return switch (name) {
                     case "sin" -> Math.sin(arg);
@@ -213,8 +268,15 @@ public class App {
         }
 
         private final Context context = new Context();
+
+        /** @return текущий контекст переменных. */
         public Context getContext() { return context; }
 
+        /**
+         * Основной метод для вычисления строкового выражения.
+         * @param expression математическая строка
+         * @return результат вычисления
+         */
         public double evaluate(String expression) {
             Lexer lexer = new Lexer(expression);
             Parser parser = new Parser(lexer.tokenize());
@@ -222,6 +284,10 @@ public class App {
         }
     }
 
+    /**
+     * Точка входа в программу. Реализует REPL-цикл.
+     * @param args аргументы командной строки
+     */
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
         System.out.println("=== Калькулятор выражений (Всё в одном) ===");
@@ -248,6 +314,11 @@ public class App {
         }
     }
 
+    /**
+     * Поиск всех уникальных переменных в строке выражения, исключая имена функций.
+     * @param input строка выражения
+     * @return набор имен переменных
+     */
     static Set<String> findVariables(String input) {
         Set<String> functions = Set.of("sin", "cos", "tan", "sqrt", "abs", "log", "ln");
         Lexer lexer = new Lexer(input);
